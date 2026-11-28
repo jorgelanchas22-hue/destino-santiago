@@ -164,9 +164,9 @@ function pintaCab() {
   });
   $("#irProfe").onclick = () => {
     const a = $("#app");
-    a.innerHTML = `<h1>Panel del profesor</h1><div class="caja" style="max-width:420px"><label class="et" for="pw">Contraseña</label><input type="password" id="pw" style="width:100%;font-size:17px;padding:10px;border:2px solid #222"><p class="err" id="errPw"></p><div class="fila"><button class="btn" id="okPw">Entrar</button><button class="btn sec" id="noPw">Volver</button></div></div>`;
+    a.innerHTML = `<h1>Panel del profesor</h1><div class="caja" style="max-width:420px"><label class="et" for="pw">Contraseña</label><input type="password" id="pw" autocomplete="new-password" name="clave-panel-ds" style="width:100%;font-size:17px;padding:10px;border:2px solid #222"><p class="err" id="errPw"></p><div class="fila"><button class="btn" id="okPw">Entrar</button><button class="btn sec" id="noPw">Volver</button></div></div>`;
     const entrar = () => { if ($("#pw").value.trim().toLowerCase() === PASS_PROFE) { profe = true; render(); } else $("#errPw").textContent = "Contraseña incorrecta."; };
-    $("#okPw").onclick = entrar; $("#pw").onkeydown = e => { if (e.key === "Enter") entrar(); }; $("#noPw").onclick = () => render(); $("#pw").focus();
+    $("#okPw").onclick = entrar; $("#pw").onkeydown = e => { if (e.key === "Enter") entrar(); }; $("#noPw").onclick = () => render(); $("#pw").value = ""; setTimeout(() => { $("#pw").value = ""; $("#pw").focus(); }, 300);
   };
   document.querySelectorAll("#app [data-ir]").forEach(b => { const ok = puedeIr(b.dataset.ir); b.style.opacity = ok ? "" : ".45"; const l = b.querySelector(".ti-lock"); if (ok && l) l.remove(); });
 }
