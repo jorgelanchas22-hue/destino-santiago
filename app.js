@@ -156,7 +156,7 @@ function pintaCab() {
   c.innerHTML = `<span class="marca"><i class="ti ti-route"></i> 2.º ESO · Destino Santiago</span>` +
     (S ? `<span class="sellos">Sellos: ${sellos()}/5</span>` : "") +
     (!S ? "" : TABS.map(t => `<button class="tab ${t.id === tab ? "on" : ""} ${S && S[t.id] && S[t.id].ok ? "hecha" : ""}" data-t="${t.id}" style="${puedeIr(t.id) ? "" : "opacity:.45"}">${puedeIr(t.id) ? "" : '<i class="ti ti-lock"></i> '}${t.t}</button>`).join("")) +
-    `<button class="tab panel" id="irProfe" title="Panel del profesor"><i class="ti ti-lock"></i></button>`;
+    `<button class="tab panel" id="irProfe" title="Panel del profesor"><i class="ti ti-lock"></i> Profe</button>`;
   c.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     if (b.dataset.t !== "brief" && !S) { tab = "brief"; render(); const e = $("#errLogin"); if (e) e.textContent = "Primero elegid grupo y nombres y pulsad «Empezar»."; return; }
     if (!puedeIr(b.dataset.t)) { avisoFlotante(aviso(b.dataset.t)); return; }
@@ -165,7 +165,7 @@ function pintaCab() {
   $("#irProfe").onclick = () => {
     const a = $("#app");
     a.innerHTML = `<h1>Panel del profesor</h1><div class="caja" style="max-width:420px"><label class="et" for="pw">Contraseña</label><input type="password" id="pw" style="width:100%;font-size:17px;padding:10px;border:2px solid #222"><p class="err" id="errPw"></p><div class="fila"><button class="btn" id="okPw">Entrar</button><button class="btn sec" id="noPw">Volver</button></div></div>`;
-    const entrar = () => { if ($("#pw").value === PASS_PROFE) { profe = true; render(); } else $("#errPw").textContent = "Contraseña incorrecta."; };
+    const entrar = () => { if ($("#pw").value.trim().toLowerCase() === PASS_PROFE) { profe = true; render(); } else $("#errPw").textContent = "Contraseña incorrecta."; };
     $("#okPw").onclick = entrar; $("#pw").onkeydown = e => { if (e.key === "Enter") entrar(); }; $("#noPw").onclick = () => render(); $("#pw").focus();
   };
   document.querySelectorAll("#app [data-ir]").forEach(b => { const ok = puedeIr(b.dataset.ir); b.style.opacity = ok ? "" : ".45"; const l = b.querySelector(".ti-lock"); if (ok && l) l.remove(); });
@@ -673,4 +673,5 @@ async function panelEq(c) {
   
   if (sesion && sesion.ruta) { S = await store.get(sesion.ruta); if (!S) { sesion = null; localStorage.removeItem("ds_sesion"); } }
   render();
+  if (new URLSearchParams(location.search).has("profe")) { const b = $("#irProfe"); if (b) b.click(); }
 })();
