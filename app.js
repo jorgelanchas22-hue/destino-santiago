@@ -237,7 +237,8 @@ async function pEntrada(a) {
   }
   a.innerHTML = html + `<p style="text-align:center">Buscando a tu equipo…</p>`;
   const equipos = await store.hijos(`equipos/${slug(ent.grupo)}`);
-  const fijado = Object.values(equipos || {}).find(e => e && (e.miembros || []).includes(ent.nombre)) || null;
+  let fijado = Object.values(equipos || {}).find(e => e && (e.miembros || []).includes(ent.nombre)) || null;
+  if (!fijado) { const pas = await store.hijos(`pasaportes/${slug(ent.grupo)}`); const p = Object.values(pas || {}).find(x => x && (x.miembros || []).includes(ent.nombre)); if (p) { fijado = { miembros: p.miembros, modelo: p.modelo }; await store.set(`equipos/${slug(ent.grupo)}/${equipoId(p.miembros)}`, { miembros: p.miembros, modelo: p.modelo, elegido: true }); } }
   const volver = `<button class="btn sec" id="noSoy"><i class="ti ti-arrow-left"></i> No soy yo</button>`;
   if (fijado) {
     const otros = fijado.miembros.filter(n => n !== ent.nombre).map(n => esc(nomCorto(n)));
