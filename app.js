@@ -50,7 +50,7 @@ const store = {
     const s = await this.db.ref(RAIZ + "/" + p).get(); return s.exists() ? s.val() : null;
   },
   async set(p, v) {
-    if (this.modo === "demo") { localStorage.setItem("ds:" + p, JSON.stringify(v)); return; }
+    if (this.modo === "demo") { if (v === null) localStorage.removeItem("ds:" + p); else localStorage.setItem("ds:" + p, JSON.stringify(v)); return; }
     await this.db.ref(RAIZ + "/" + p).set(v);
   },
   async hijos(p) { // devuelve objeto {clave: valor}
@@ -247,16 +247,52 @@ async function pEntrada(a) {
       <p style="margin:0">Vuestro camino: <b>${esc(D.MODELOS[fijado.modelo].camino)}</b>, desde ${esc(D.MODELOS[fijado.modelo].inicio)}</p>
       <div class="fila" style="justify-content:center"><button class="btn" id="vamos" style="font-size:22px;padding:14px 30px">¡Empezar!</button>${volver}</div></div><p class="err" id="errLogin" style="text-align:center"></p>`;
     $("#vamos").onclick = () => entrar(fijado.miembros, fijado.modelo);
-  } else if (!ent.eligiendo) {
-    a.innerHTML = html + `<div class="caja" style="max-width:600px;margin:20px auto;text-align:center;font-size:18px">
-      <p>Hola, <b>${esc(nomCorto(ent.nombre))}</b>. Todavía no tienes equipo.</p><p><b>Avisa a tu profe.</b></p>
-      <div class="fila" style="justify-content:center">${volver}<button class="btn sec" id="elegir">El profe me ha dicho que elija mi pareja</button></div></div>`;
-    $("#elegir").onclick = () => { ent.eligiendo = true; pEntrada(a); };
   } else {
-    const otros = L[ent.grupo].filter(n => n !== ent.nombre).sort((x, y) => nomCorto(x).localeCompare(nomCorto(y)));
-    a.innerHTML = html + `<div class="fila" style="justify-content:space-between"><h2 style="margin:0">¿Quién es tu pareja?</h2>${volver}</div>
-      <div class="g3" style="margin-top:12px">${otros.map(n => `<button class="op" data-p2="${esc(n)}" style="font-size:17px;padding:12px"><b>${esc(nomCorto(n))}</b></button>`).join("")}</div><p class="err" id="errLogin"></p>`;
-    a.querySelectorAll("[data-p2]").forEach(b => b.onclick = () => { const act = Object.keys(D.MODELOS).filter(k => D.MODELOS[k].activo); entrar([ent.nombre, b.dataset.p2], act[hashN(ent.nombre + b.dataset.p2) % act.length]); });
+    const ocupados = new Set(Object.values(equipos || {}).flatMap(e => (e && e.miembros) || []));
+    const libres = L[ent.grupo].filter(n => n !== ent.nombre && !ocupados.has(n)).sort((x, y) => nomCorto(x).localeCompare(nomCorto(y)));
+    const dePar = Object.entries(equipos || {}).filter(([k, e]) => e && (e.miembros || []).length === 2);
+    if (ent.eligiendo) {
+      const nom = Array.isArray(ent.eligiendo) ? ent.eligiendo.map(n => esc(nomCorto(n))).join(" y ") : esc(nomCorto(ent.eligiendo));
+      a.innerHTML = html + `<div class="caja" style="max-width:600px;margin:20px auto;text-align:center;font-size:20px">
+        <p>Tu equipo será: <b>${esc(nomCorto(ent.nombre))}</b> y <b>${nom}</b></p><p style="font-size:16px">¿Estáis de acuerdo los dos?</p>
+        <div class="fila" style="justify-content:center"><button class="btn" id="siEquipo" style="font-size:20px;padding:12px 26px">¡Sí, somos equipo!</button><button class="btn sec" id="otraP">Elegir a otra persona</button></div></div><p class="err" id="errLogin" style="text-align:center"></p>`;
+      $("#otraP").onclick = () => { ent.eligiendo = false; pEntrada(a); };
+      $("#siEquipo").onclick = async () => {
+        const bt = $("#siEquipo"); bt.disabled = true;
+        const ahora = await store.hijos(`equipos/${slug(ent.grupo)}`) || {};
+        const usados = new Set(Object.values(ahora).flatMap(e => (e && e.miembros) || []));
+        if (usados.has(ent.nombre)) { ent.eligiendo = false; return pEntrada(a); }
+        if (Array.isArray(ent.eligiendo)) { // unirse a un equipo de dos → trío
+          const viejaK = equipoId(ent.eligiendo), vieja = ahora[viejaK];
+          if (!vieja || (vieja.miembros || []).length !== 2) { $("#errLogin").textContent = "Ese equipo ha cambiado. Elige otra vez."; ent.eligiendo = false; return setTimeout(() => pEntrada(a), 1200); }
+          const m = [...vieja.miembros, ent.nombre];
+          const pas = await store.get(`pasaportes/${slug(ent.grupo)}/${viejaK}`);
+          await store.set(`equipos/${slug(ent.grupo)}/${equipoId(m)}`, { miembros: m, modelo: vieja.modelo, elegido: true });
+          await store.set(`equipos/${slug(ent.grupo)}/${viejaK}`, null);
+          if (pas) { pas.miembros = m; await store.set(`pasaportes/${slug(ent.grupo)}/${equipoId(m)}`, pas); await store.set(`pasaportes/${slug(ent.grupo)}/${viejaK}`, null); }
+          if (store.modo === "demo") { localStorage.removeItem(`ds:equipos/${slug(ent.grupo)}/${viejaK}`); localStorage.removeItem(`ds:pasaportes/${slug(ent.grupo)}/${viejaK}`); }
+          return entrar(m, vieja.modelo);
+        }
+        const p2 = ent.eligiendo;
+        if (usados.has(p2)) { $("#errLogin").textContent = `${nomCorto(p2)} ya tiene equipo. Elige a otra persona.`; ent.eligiendo = false; return setTimeout(() => pEntrada(a), 1500); }
+        const m = [ent.nombre, p2], act = Object.keys(D.MODELOS).filter(k => D.MODELOS[k].activo);
+        const modelo = act[hashN(equipoId(m)) % act.length];
+        await store.set(`equipos/${slug(ent.grupo)}/${equipoId(m)}`, { miembros: m, modelo, elegido: true });
+        entrar(m, modelo);
+      };
+    } else if (libres.length) {
+      a.innerHTML = html + `<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Hola, ${esc(nomCorto(ent.nombre))}. ¿Quién es tu pareja?</h2>${volver}</div>
+        <p class="sub">Solo salen los compañeros que todavía no tienen equipo.</p>
+        <div class="g3" style="margin-top:12px">${libres.map(n => `<button class="op" data-p2="${esc(n)}" style="font-size:17px;padding:12px"><b>${esc(nomCorto(n))}</b></button>`).join("")}</div>`;
+      a.querySelectorAll("[data-p2]").forEach(b => b.onclick = () => { ent.eligiendo = b.dataset.p2; pEntrada(a); });
+    } else if (dePar.length) {
+      a.innerHTML = html + `<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Hola, ${esc(nomCorto(ent.nombre))}. Únete a un equipo</h2>${volver}</div>
+        <p class="sub">Ya no quedan compañeros libres: entra en un equipo y seréis tres.</p>
+        <div class="g3" style="margin-top:12px">${dePar.map(([k, e]) => `<button class="op" data-eq="${esc(k)}" style="font-size:17px;padding:12px"><b>${e.miembros.map(n => esc(nomCorto(n))).join(" y ")}</b></button>`).join("")}</div>`;
+      a.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { ent.eligiendo = equipos[b.dataset.eq].miembros; pEntrada(a); });
+    } else {
+      a.innerHTML = html + `<div class="caja" style="max-width:600px;margin:20px auto;text-align:center;font-size:18px"><p>Hola, <b>${esc(nomCorto(ent.nombre))}</b>. No hay equipos disponibles.</p><p><b>Avisa a tu profe.</b></p><div class="fila" style="justify-content:center">${volver}</div></div>`;
+    }
   }
   const ns = $("#noSoy"); if (ns) ns.onclick = () => { ent.nombre = null; ent.eligiendo = false; pEntrada(a); };
 }
