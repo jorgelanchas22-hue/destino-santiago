@@ -599,7 +599,7 @@ function pintaInd(c, n) {
 function notaInd(n) {
   const p = propuesta(S, n), fila = (t, v) => `<tr><td>${t}</td><td style="text-align:center;font-size:20px"><b>${v}</b></td></tr>`;
   return `<div class="caja" style="border:3px solid var(--rojo);margin-top:14px"><h2 style="margin-top:0"><i class="ti ti-award"></i> Tu nota</h2>
-    <table class="tabla">${fila("CE 7.3 · Comprensión histórica", p.c1)}${fila("CE 3.3 · Orientación en el mapa", p.c2)}${fila("CE 3.1 · Decisiones justificadas", p.c3)}
+    <table class="tabla">${fila("CE 9.1 · Comprensión histórica", p.c1)}${fila("CE 3.3 · Orientación en el mapa", p.c2)}${fila("CE 2.4 · Decisiones justificadas", p.c3)}
     <tr><td><b>NOTA FINAL</b></td><td style="text-align:center;font-size:28px;color:var(--rojo)"><b>${String(p.media).replace(".", ",")}</b></td></tr></table>
     <p class="mini">Cuenta los intentos de cada misión: a la primera vale más. El profe revisa tus textos y puede cambiar la nota.</p></div>`;
 }
@@ -625,8 +625,8 @@ async function panelSeg(c) {
   if (!ps.length) { c.innerHTML = `<p>Todavía no hay pasaportes en ${pGrupo}.</p>`; return; }
   const filas = [];
   ps.sort((x, y) => x.miembros[0].localeCompare(y.miembros[0])).forEach(p => p.miembros.forEach((n, i) => { const pr = propuesta(p, n); filas.push({ p, n, pr, primero: i === 0 }); }));
-  c.innerHTML = `<p class="mini">Notas propuestas con valores 10 · 7 · 5 · 2. Cada misión cuenta según los intentos: a la 1.ª = 10, a la 2.ª = 7, a la 3.ª = 5, más intentos o sin sello = 2. CE 7.3 comprensión histórica (misiones 2 y 4 + preguntas 1 y 2) · CE 3.3 orientación en el mapa (misión 1) · CE 3.1 decisiones justificadas (misiones 3 y 5 + pregunta 3). Los textos los valoras tú.</p>
-    <table class="tabla panelt"><tr><th>Alumno/a</th><th>Equipo · camino</th><th>Sellos</th><th>Intentos M1–M5</th><th>Cierre</th><th>7.3</th><th>3.3</th><th>3.1</th><th>Media</th></tr>
+  c.innerHTML = `<p class="mini">Notas propuestas con valores 10 · 7 · 5 · 2. Cada misión cuenta según los intentos: a la 1.ª = 10, a la 2.ª = 7, a la 3.ª = 5, más intentos o sin sello = 2. CE 9.1 comprensión histórica (misiones 2 y 4 + preguntas 1 y 2) · CE 3.3 orientación en el mapa (misión 1) · CE 2.4 decisiones justificadas (misiones 3 y 5 + pregunta 3). Los textos los valoras tú.</p>
+    <table class="tabla panelt"><tr><th>Alumno/a</th><th>Equipo · camino</th><th>Sellos</th><th>Intentos M1–M5</th><th>Cierre</th><th>9.1</th><th>3.3</th><th>2.4</th><th>Media</th></tr>
     ${filas.map(f => `<tr><td>${esc(f.n)}</td><td>${f.primero ? esc(f.p.miembros.map(corto).join(" · ")) + " · " + f.p.modelo : ""}</td><td>${["m1", "m2", "m3", "m4", "m5"].filter(m => f.p[m].ok).length}/5</td><td>${["m1", "m2", "m3", "m4", "m5"].map(m => f.p[m].int).join("·")}</td><td>${(f.p.ind || {})[f.n] && f.p.ind[f.n].entregado ? "✓" : "—"}</td><td>${f.pr.c1}</td><td>${f.pr.c2}</td><td>${f.pr.c3}</td><td class="nota">${f.pr.media}</td></tr>`).join("")}</table>
     <div class="fila"><button class="btn sec" id="csv"><i class="ti ti-table-export"></i> Descargar CSV</button></div>
     <h2>Textos de cada equipo</h2>${ps.map(p => `<details class="caja"><summary>${esc(p.miembros.join(" · "))} · ${p.modelo}</summary>
@@ -634,7 +634,7 @@ async function panelSeg(c) {
       <p><b>M4 frase:</b> ${esc(p.m4.frase)}</p><p><b>M5:</b> opción ${esc(p.m5.op)} — ${esc(p.m5.just)}</p>
       ${p.miembros.map(n => { const r = (p.ind || {})[n] || {}; return `<p><b>${esc(corto(n))}:</b> Q2: ${esc(r.q2f || "—")} · Q3 (${r.q3 != null ? esc(D.CIERRE.q3.o[r.q3]) : "—"}): ${esc(r.q3f || "—")}</p>`; }).join("")}</details>`).join("")}`;
   $("#csv").onclick = () => {
-    const rows = [["Grupo", "Alumno", "Equipo", "Modelo", "Sellos", "CE 7.3 Comprensión histórica", "CE 3.3 Orientación", "CE 3.1 Decisiones", "Media"]].concat(filas.map(f => [pGrupo, f.n, f.p.miembros.join(" / "), f.p.modelo, ["m1", "m2", "m3", "m4", "m5"].filter(m => f.p[m].ok).length, f.pr.c1, f.pr.c2, f.pr.c3, f.pr.media]));
+    const rows = [["Grupo", "Alumno", "Equipo", "Modelo", "Sellos", "CE 9.1 Comprensión histórica", "CE 3.3 Orientación", "CE 2.4 Decisiones", "Media"]].concat(filas.map(f => [pGrupo, f.n, f.p.miembros.join(" / "), f.p.modelo, ["m1", "m2", "m3", "m4", "m5"].filter(m => f.p[m].ok).length, f.pr.c1, f.pr.c2, f.pr.c3, f.pr.media]));
     const blob = new Blob(["﻿" + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n")], { type: "text/csv" });
     const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = `destino-santiago-${slug(pGrupo)}.csv`; l.click();
   };
