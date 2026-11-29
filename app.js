@@ -131,13 +131,15 @@ function evalua(st) {
   return e;
 }
 function discreto(f) { return f >= 0.9 ? 10 : f >= 0.7 ? 7 : f >= 0.5 ? 5 : 2; }
+function porIntentos(m) { return !m.ok ? 2 : m.int <= 1 ? 10 : m.int === 2 ? 7 : m.int === 3 ? 5 : 2; }
+function cerca(x) { return [10, 7, 5, 2].reduce((b, v) => Math.abs(v - x) < Math.abs(b - x) ? v : b, 2); }
 function propuesta(st, nombre) {
-  const e = evalua(st), ind = (st.ind || {})[nombre] || {};
-  const c2 = discreto(((e.m1.orden ? 2 : 0) + (e.m1.km ? 1 : 0) + (e.m1.cien ? 1 : 0)) / 4);
-  const h = e.m2.paresOk / 4 + e.m4.funcOk / 3 + ((e.m4.acog ? 1 : 0) + (e.m4.inter ? 1 : 0)) / 2 + (ind.q1 === D.CIERRE.q1.ok ? 1 : 0) + (ind.q2 === D.CIERRE.q2.ok ? 1 : 0);
-  const c1 = discreto(h / 5);
-  const dj = (st.m3.ok ? 1 : 0) + (st.m5.ok ? 1 : 0) + ((e.m3.just && e.m5.just) ? 1 : 0) + (conPorque("porque " + (ind.q3f || "")) && (ind.q3f || "").trim().length >= 15 ? 1 : 0);
-  const c3 = discreto(dj / 4);
+  const ind = (st.ind || {})[nombre] || {}, C = D.CIERRE;
+  const q1 = ind.q1 === C.q1.ok ? 10 : 2, q2 = ind.q2 === C.q2.ok && (ind.q2f || "").trim().length >= 10 ? 10 : ind.q2 === C.q2.ok ? 7 : 2;
+  const q3 = (ind.q3f || "").trim().length >= 15 ? 10 : 2;
+  const c2 = porIntentos(st.m1);
+  const c1 = cerca((porIntentos(st.m2) + porIntentos(st.m4) + q1 + q2) / 4);
+  const c3 = cerca((porIntentos(st.m3) + porIntentos(st.m5) + q3) / 3);
   return { c1, c2, c3, media: Math.round((c1 + c2 + c3) / 3 * 10) / 10 };
 }
 
@@ -367,7 +369,7 @@ function pM1(a) {
   a.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { st.cien = +b.dataset.c; guardar(); pM1(a); });
   $("#comp1").onclick = () => {
     if (st.orden.length < libres.length || st.km === null || st.cien === null) { $("#err1").textContent = "Completad el mapa y contestad las dos preguntas."; return; }
-    st.int++; const e = evalua(S).m1; st.ok = e.orden && e.km && e.cien;
+    if (!st.ok) st.int++; const e = evalua(S).m1; st.ok = e.orden && e.km && e.cien;
     const f = []; if (!e.orden) f.push("El orden de las paradas no es correcto. Mirad la flecha del norte y dónde está Santiago."); if (!e.km) f.push("Revisad los km: es solo vuestro tramo, no el Camino entero."); if (!e.cien) f.push("Revisad por qué se empieza en " + m.inicio + ": leed la tarjeta de la Compostela.");
     guardar(true); pintaCab();
     $("#res1").innerHTML = st.ok ? fb(true, `¡Sello de la Ruta conseguido! Vuestro tramo: ${libres.map(p => p.n + " (km " + p.km + ")").join(" → ")}.`) + hojaRuta(m) : fb(false, f.join("<br>"));
@@ -398,7 +400,7 @@ function pM2(a) {
     if (st.sel.length !== 5) { $("#err2").textContent = "Elegid exactamente 5 objetos."; return; }
     if (D.PARES.some((p, i) => !st.pares[i])) { $("#err2").textContent = "Completad las 4 filas de la tabla."; return; }
     if ((st.frase || "").trim().length < 15 || /…/.test(st.frase)) { $("#err2").textContent = "Completad la frase con vuestras palabras (sin dejar «…»)."; return; }
-    st.int++; const e = evalua(S).m2; st.ok = e.mochila && e.paresOk === 4 && e.frase;
+    if (!st.ok) st.int++; const e = evalua(S).m2; st.ok = e.mochila && e.paresOk === 4 && e.frase;
     const f = [];
     if (!e.mochila) { const mal = st.sel.map(id => D.MOCHILA.find(o => o.id === id)).filter(o => !o.ok); f.push(mal.length ? "Sobra algo: " + mal.map(o => `${o.n} (${o.why.toLowerCase()})`).join("; ") : "Revisad la mochila."); }
     if (e.paresOk < 4) f.push(`En la tabla tenéis ${e.paresOk} de 4 bien. Cuidado: el termo y la linterna son inventos modernos.`);
@@ -438,7 +440,7 @@ function pM3(a) {
     if (!st.tra || !st.aloj || !st.com) { $("#err3").textContent = "Elegid viaje, alojamiento y comida."; return; }
     if (["d", "c", "t", "r"].some(f => st[f] === "" || st[f] == null)) { $("#err3").textContent = "Rellenad las cuatro casillas de la tabla."; return; }
     if (!conPorque(st.just) || /…/.test(st.just)) { $("#err3").textContent = "Escribid una frase completa con «porque» (sin dejar «…»)."; return; }
-    st.int++; const k = calc3(S, m), f = [];
+    if (!st.ok) st.int++; const k = calc3(S, m), f = [];
     if (num(st.d) !== k.d) f.push("Gasto diario: sumad dormir + comer.");
     if (num(st.c) !== k.c) f.push(`Gasto del Camino: multiplicad el gasto diario por ${D.DIAS}.`);
     if (num(st.t) !== k.t) f.push("Gasto total: sumad el viaje al gasto del Camino.");
@@ -479,7 +481,7 @@ function pM4(a) {
   $("#comp4").onclick = () => {
     if (m.lugares.some(l => !st.f[l.id]) || st.acog === null || st.inter === null) { $("#err4").textContent = "Elegid la función de los 3 lugares y contestad las 2 preguntas."; return; }
     if ((st.frase || "").trim().length < 15 || /…/.test(st.frase)) { $("#err4").textContent = "Completad la frase con vuestras palabras (sin dejar «…»)."; return; }
-    st.int++; const e = evalua(S).m4; st.ok = e.funcOk === 3 && e.acog && e.inter && e.frase;
+    if (!st.ok) st.int++; const e = evalua(S).m4; st.ok = e.funcOk === 3 && e.acog && e.inter && e.frase;
     const f = []; if (e.funcOk < 3) f.push(`Funciones: ${e.funcOk} de 3 bien. Abrid las pistas de las fotos.`); if (!e.acog) f.push("Acogida: releed la tarjeta."); if (!e.inter) f.push("Intercambios: releed la tarjeta.");
     guardar(true); pintaCab();
     $("#res4").innerHTML = st.ok ? fb(true, "¡Sello de la Historia conseguido!") : fb(false, f.join("<br>"));
@@ -527,7 +529,7 @@ function pM5(a) {
     if (!st.op) { $("#err5").textContent = "Elegid una solución."; return; }
     if (!st.tipo || st.rest === "" || st.km === "" || st.compo === null) { $("#err5").textContent = "Completad las cuatro filas de la tabla."; return; }
     if (!conPorque(st.just) || /…/.test(st.just)) { $("#err5").textContent = "Escribid una frase completa con «porque» (sin dejar «…»)."; return; }
-    st.int++; const x = extra5(S, m), e = evalua(S).m5, f = [];
+    if (!st.ok) st.int++; const x = extra5(S, m), e = evalua(S).m5, f = [];
     if (!e.tipo) f.push("Releed la solución: ¿pagáis algo nuevo, cambiáis un gasto por otro o las dos cosas?");
     if (!e.rest) f.push(`Dinero: a lo que os quedaba antes del imprevisto (${x.antes} €) restadle lo que cuesta la solución.`);
     if (!e.km) f.push(`Km: vuestro tramo tiene ${m.totalKm} km. ¿Perdéis alguno con esta solución?`);
@@ -599,7 +601,7 @@ function notaInd(n) {
   return `<div class="caja" style="border:3px solid var(--rojo);margin-top:14px"><h2 style="margin-top:0"><i class="ti ti-award"></i> Tu nota</h2>
     <table class="tabla">${fila("Comprensión histórica", p.c1)}${fila("Orientación en el mapa", p.c2)}${fila("Decisiones justificadas", p.c3)}
     <tr><td><b>NOTA FINAL</b></td><td style="text-align:center;font-size:28px;color:var(--rojo)"><b>${String(p.media).replace(".", ",")}</b></td></tr></table>
-    <p class="mini">Es la nota de la app. El profe revisa tus textos y puede cambiarla.</p></div>`;
+    <p class="mini">Cuenta los intentos de cada misión: a la primera vale más. El profe revisa tus textos y puede cambiar la nota.</p></div>`;
 }
 function correccionInd(r) {
   const C = D.CIERRE;
@@ -623,7 +625,7 @@ async function panelSeg(c) {
   if (!ps.length) { c.innerHTML = `<p>Todavía no hay pasaportes en ${pGrupo}.</p>`; return; }
   const filas = [];
   ps.sort((x, y) => x.miembros[0].localeCompare(y.miembros[0])).forEach(p => p.miembros.forEach((n, i) => { const pr = propuesta(p, n); filas.push({ p, n, pr, primero: i === 0 }); }));
-  c.innerHTML = `<p class="mini">Notas propuestas con valores 10 · 7 · 5 · 2 por criterio (C1 comprensión histórica · C2 orientación espacial · C3 decisiones justificadas) y media. Los textos los valoras tú.</p>
+  c.innerHTML = `<p class="mini">Notas propuestas con valores 10 · 7 · 5 · 2. Cada misión cuenta según los intentos: a la 1.ª = 10, a la 2.ª = 7, a la 3.ª = 5, más intentos o sin sello = 2. C1 comprensión histórica (misiones 2 y 4 + preguntas 1 y 2) · C2 orientación (misión 1) · C3 decisiones (misiones 3 y 5 + pregunta 3). Los textos los valoras tú.</p>
     <table class="tabla panelt"><tr><th>Alumno/a</th><th>Equipo · camino</th><th>Sellos</th><th>Intentos M1–M5</th><th>Cierre</th><th>C1</th><th>C2</th><th>C3</th><th>Media</th></tr>
     ${filas.map(f => `<tr><td>${esc(f.n)}</td><td>${f.primero ? esc(f.p.miembros.map(corto).join(" · ")) + " · " + f.p.modelo : ""}</td><td>${["m1", "m2", "m3", "m4", "m5"].filter(m => f.p[m].ok).length}/5</td><td>${["m1", "m2", "m3", "m4", "m5"].map(m => f.p[m].int).join("·")}</td><td>${(f.p.ind || {})[f.n] && f.p.ind[f.n].entregado ? "✓" : "—"}</td><td>${f.pr.c1}</td><td>${f.pr.c2}</td><td>${f.pr.c3}</td><td class="nota">${f.pr.media}</td></tr>`).join("")}</table>
     <div class="fila"><button class="btn sec" id="csv"><i class="ti ti-table-export"></i> Descargar CSV</button></div>
