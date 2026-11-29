@@ -580,7 +580,7 @@ function pintaInd(c, n) {
     <label class="et" style="margin-top:14px">3. ${C.q3.t}</label><div class="g4">${ops(C.q3, "q3")}</div>
     <label class="et" style="margin-top:8px">${C.q3.frase}</label><input type="text" id="q3f" value="${esc(r.q3f || "")}" ${hecho ? "disabled" : ""}>
     <p class="err" id="errI"></p>
-    ${hecho ? `<div id="corrI">${correccionInd(r)}</div>` : `<div class="fila"><button class="btn" id="entregar"><i class="ti ti-send"></i> Entregar mis respuestas</button></div>`}</div>`;
+    ${hecho ? `<div id="corrI">${correccionInd(r)}${notaInd(n)}</div>` : `<div class="fila"><button class="btn" id="entregar"><i class="ti ti-send"></i> Entregar mis respuestas</button></div>`}</div>`;
   if (hecho) return;
   ["q1", "q2", "q3"].forEach(q => c.querySelectorAll(`[data-${q}]`).forEach(b => b.onclick = () => { r[q] = +b.dataset[q]; c.querySelectorAll(`[data-${q}]`).forEach(x => x.classList.remove("sel")); b.classList.add("sel"); guardar(); }));
   $("#q2f").oninput = e => { r.q2f = e.target.value; guardar(); };
@@ -593,6 +593,13 @@ function pintaInd(c, n) {
     if (!b.dataset.seguro) { b.dataset.seguro = "1"; b.innerHTML = "¿Seguro? Pulsa otra vez para entregar"; $("#errI").textContent = "Después de entregar no podrás cambiar tus respuestas."; return; }
     r.entregado = Date.now(); await guardar(true); pFin($("#app")); pintaInd($("#indiv"), n);
   };
+}
+function notaInd(n) {
+  const p = propuesta(S, n), fila = (t, v) => `<tr><td>${t}</td><td style="text-align:center;font-size:20px"><b>${v}</b></td></tr>`;
+  return `<div class="caja" style="border:3px solid var(--rojo);margin-top:14px"><h2 style="margin-top:0"><i class="ti ti-award"></i> Tu nota</h2>
+    <table class="tabla">${fila("Comprensión histórica", p.c1)}${fila("Orientación en el mapa", p.c2)}${fila("Decisiones justificadas", p.c3)}
+    <tr><td><b>NOTA FINAL</b></td><td style="text-align:center;font-size:28px;color:var(--rojo)"><b>${String(p.media).replace(".", ",")}</b></td></tr></table>
+    <p class="mini">Es la nota de la app. El profe revisa tus textos y puede cambiarla.</p></div>`;
 }
 function correccionInd(r) {
   const C = D.CIERRE;
