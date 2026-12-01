@@ -221,10 +221,11 @@ async function pBrief(a) {
     `<div class="instr" style="font-size:18px"><b>Equipo:</b> ${S.miembros.map(n => esc(nomCorto(n))).join(" · ")}<br><b>Vuestro camino:</b> ${esc(M().camino)}, desde ${esc(M().inicio)}</div>
     <div class="reto"><b>Vuestro reto:</b> salís de Sevilla con ${D.PRESUPUESTO} € cada uno. Tenéis ${D.DIAS} días para llegar andando a Santiago. ¿Lo conseguiréis?</div>
     <div class="g3">
-      <div class="caja" style="margin:0"><i class="ti ti-map-2" style="font-size:32px"></i><br><b>1.</b> Superad 5 misiones en pareja.</div>
+      <div class="caja" style="margin:0"><i class="ti ti-map-2" style="font-size:32px"></i><br><b>1.</b> Usad un solo Chromebook por equipo y resolved juntos las 5 misiones.</div>
       <div class="caja" style="margin:0"><i class="ti ti-rosette" style="font-size:32px"></i><br><b>2.</b> Cada misión superada da un sello.</div>
-      <div class="caja" style="margin:0"><i class="ti ti-user" style="font-size:32px"></i><br><b>3.</b> Al llegar, cada uno responde 3 preguntas solo.</div>
+      <div class="caja" style="margin:0"><i class="ti ti-user" style="font-size:32px"></i><br><b>3.</b> Al llegar, cada uno responde y entrega sus 3 preguntas por turnos en el mismo Chromebook.</div>
     </div>
+    <p class="instr"><b>Vuestra nota es individual.</b> Los sellos y los intentos de las misiones cuentan para todo el equipo. Las respuestas finales cuentan para la nota de cada persona, que puede ser distinta de la de sus compañeros. El cierre queda pendiente para quien aún no haya entregado.</p>
     <h2>Vuestra credencial</h2>${credencial()}
     <h2><i class="ti ti-bulb"></i> Ejemplo resuelto (no cuenta para nota)</h2>
     <div class="caja" id="ejemplo"></div>
@@ -580,7 +581,7 @@ function pFin(a) {
   a.innerHTML = cabecera("Llegada a Santiago", "Ahora cada uno responde solo. No mires las respuestas de tu compañero.") +
     `<h2>Vuestra credencial</h2>${credencial()}
     ${sellos() < 5 ? fb(false, `Lleváis ${sellos()} de 5 sellos. Podéis responder igualmente, pero intentad conseguirlos todos.`) : fb(true, "¡Credencial completa! Habéis llegado a Santiago.")}
-    <div class="instr">Por turnos: cada alumno pulsa su nombre, responde y entrega. Después ya no se puede cambiar.</div>
+    <div class="instr">En el mismo Chromebook, cada alumno pulsa su nombre, responde las tres preguntas y entrega por turnos. Las respuestas cuentan para su nota individual. Después de entregar ya no se pueden cambiar.</div>
     <div class="fila" style="margin-top:0">${S.miembros.map(n => `<button class="btn ${S.ind[n] && S.ind[n].entregado ? "sec" : ""}" data-al="${esc(n)}">${esc(corto(n))}${S.ind[n] && S.ind[n].entregado ? " ✓" : ""}</button>`).join("")}</div>
     <div id="indiv"></div>`;
   a.querySelectorAll("[data-al]").forEach(b => b.onclick = () => pintaInd($("#indiv"), b.dataset.al));
