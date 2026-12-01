@@ -82,6 +82,19 @@ function nuevoPasaporte(grupo, miembros, modelo) {
     ind: {}, creado: Date.now(), upd: Date.now()
   };
 }
+function completarPasaporte(pasaporte) {
+  if (!pasaporte) return null;
+  const inicial = nuevoPasaporte(pasaporte.grupo, pasaporte.miembros, pasaporte.modelo);
+  return {
+    ...inicial,
+    ...pasaporte,
+    m1: { ...inicial.m1, ...pasaporte.m1 },
+    m2: { ...inicial.m2, ...pasaporte.m2 },
+    m3: { ...inicial.m3, ...pasaporte.m3 },
+    m4: { ...inicial.m4, ...pasaporte.m4 },
+    m5: { ...inicial.m5, ...pasaporte.m5 }
+  };
+}
 function M() { return D.MODELOS[S.modelo]; }
 function guardar(inmediato) {
   if (!S) return;
@@ -301,7 +314,7 @@ async function pEntrada(a) {
 }
 async function entrar(miembros, modelo) {
   const ruta = `pasaportes/${slug(ent.grupo)}/${equipoId(miembros)}`;
-  S = (await store.get(ruta)) || nuevoPasaporte(ent.grupo, miembros, modelo);
+  S = completarPasaporte(await store.get(ruta)) || nuevoPasaporte(ent.grupo, miembros, modelo);
   sesion = { grupo: ent.grupo, nombre: ent.nombre, ruta }; localStorage.setItem("ds_sesion", JSON.stringify(sesion));
   await guardar(true); tab = "brief"; render(); scrollTo(0, 0);
 }
@@ -681,7 +694,7 @@ async function panelEq(c) {
   try { await store.init(); } catch (e) { store.modo = "demo"; }
   if (store.modo === "demo") { const b = $("#banner"); b.textContent = "Modo demostración: los datos se guardan solo en este navegador."; b.classList.remove("oculto"); }
   
-  if (sesion && sesion.ruta) { S = await store.get(sesion.ruta); if (!S) { sesion = null; localStorage.removeItem("ds_sesion"); } }
+  if (sesion && sesion.ruta) { S = completarPasaporte(await store.get(sesion.ruta)); if (!S) { sesion = null; localStorage.removeItem("ds_sesion"); } }
   render();
   if (new URLSearchParams(location.search).has("profe")) { const b = $("#irProfe"); if (b) b.click(); }
 })();
